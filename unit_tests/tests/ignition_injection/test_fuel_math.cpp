@@ -635,3 +635,48 @@ TEST(AirmassModes, PredictiveMapBlendTowardRisingSensor) {
 	Sensor::setMockValue(SensorType::Map, 90.0f);
 	EXPECT_FLOAT_EQ(dut.getMap(1500, false), 90.0f);
 }
+
+TEST(FuelMath, firstCrankingShotScaledForWetPorts) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+
+	engineConfiguration->cranking.rpm = 400;
+	// short, as the unit test timer only measures up to 42 seconds
+	engineConfiguration->timeForWetPortsToEvaporate = 30;
+	engine->rpmCalculator.setRpmValue(200);
+	engine->periodicFastCallback();
+
+	InjectionEvent& event = engine->injectionEvents.elements[0];
+	auto shot = [&]() { return event.scaleForWetPort(1, getTimeNowNt()); };
+
+	// never fired: the port is dry
+	EXPECT_NEAR(1, shot(), EPS4D);
+
+	advanceTimeUs(MS2US(3000));
+	event.onEngineStopped();
+	EXPECT_NEAR(0.1, shot(), EPS4D);
+
+	// same factor if the injector fires again within the first engine cycle
+	advanceTimeUs(MS2US(100));
+	EXPECT_NEAR(0.1, shot(), EPS4D);
+
+	// still scaled while the first cycle mass is in use, even once the counter has moved on
+	engine->rpmCalculator.onNewEngineCycle();
+	engine->rpmCalculator.onNewEngineCycle();
+	EXPECT_NEAR(0.1, shot(), EPS4D);
+
+	// later engine cycles are not scaled
+	engine->periodicFastCallback();
+	EXPECT_NEAR(1, shot(), EPS4D);
+
+	// long enough for the port to dry
+	advanceTimeUs(MS2US(31000));
+	engine->rpmCalculator.setStopSpinning();
+	engine->rpmCalculator.setRpmValue(200);
+	engine->periodicFastCallback();
+	EXPECT_NEAR(1, shot(), EPS4D);
+
+	// disabled
+	engineConfiguration->timeForWetPortsToEvaporate = 0;
+	event.onEngineStopped();
+	EXPECT_NEAR(1, shot(), EPS4D);
+}

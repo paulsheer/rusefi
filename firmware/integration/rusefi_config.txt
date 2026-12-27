@@ -562,6 +562,7 @@ uint16_t post_cranking_rpm;While starting, cranking fuel, timing and dwell stay 
 	uint8_t ltitCorrectionRate;LTIT learning rate;"%/s",1,0,1,100,0
 	uint8_t ltitIgnitionOnDelay;Delay after ignition ON before LTIT learning/application;"s",1,0,1,60,0
 	uint8_t ltitIgnitionOffSaveDelay;Delay after ignition OFF before LTIT save;"s",1,0,1,60,0
+	uint16_t timeForWetPortsToEvaporate;The first engine cycle of cranking fuel is multiplied by (seconds since that injector last fired) / this value, up to 100%. 0 disables.;"s", 1, 0, 0, 1000, 0
 	float ltitClampMin;Minimum LTIT multiplicative correction value;"%", 1, 0, 0, 100, 1
 	float ltitClampMax;Maximum LTIT multiplicative correction value;"%", 1, 0, 100, 300, 1
 	uint8_t autoscale ltitSmoothingIntensity;LTIT table regional smoothing intensity (0=no smoothing);"ratio", 0.01, 0, 0, 2.5, 2

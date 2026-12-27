@@ -604,6 +604,12 @@ void Engine::periodicFastCallback() {
 void Engine::onEngineStopped() {
 	engineModules.apply_all([](auto& m) { m.onEngineStop(); });
 
+#if EFI_ENGINE_CONTROL
+	for (auto& event : injectionEvents.elements) {
+		event.onEngineStopped();
+	}
+#endif // EFI_ENGINE_CONTROL
+
   // todo: proper way is to use modules!
 	call_board_override(custom_board_onEngineStopped);
 }

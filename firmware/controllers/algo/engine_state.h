@@ -30,6 +30,9 @@ public:
 
 	float injectionStage2Fraction = 0;
 
+	// injectionMass[] can lag the engine cycle counter by one fast callback, so this is latched with it
+	bool isFirstCycleCrankingMass = false;
+
 	Timer crankingTimer{};
 	Timer undervoltageCrankingTimer{};
 

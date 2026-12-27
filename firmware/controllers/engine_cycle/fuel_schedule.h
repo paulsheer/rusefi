@@ -10,6 +10,7 @@
 #include "fl_stack.h"
 #include "trigger_structure.h"
 #include "wall_fuel.h"
+#include <rusefi/timer.h>
 
 #define MAX_WIRES_COUNT 2
 
@@ -23,6 +24,13 @@ public:
 	void onTriggerTooth(efitick_t nowNt, float currentPhase, float nextPhase);
 
 	WallFuel& getWallFuel();
+
+	// Call for every shot. Scales down the first engine cycle of cranking fuel while the port is still wet.
+	float scaleForWetPort(float massGrams, efitick_t nowNt);
+
+	void onEngineStopped() {
+		wetPortFactor = -1;
+	}
 
 	void setIndex(uint8_t index) {
 		ownIndex = index;
@@ -44,6 +52,10 @@ private:
 	uint8_t cylinderNumber = 0;
 
 	WallFuel wallFuel{};
+
+	Timer lastShotTimer;
+	// negative until latched by the first shot after the engine stopped
+	float wetPortFactor = -1;
 
 public:
 	// TODO: this should be private

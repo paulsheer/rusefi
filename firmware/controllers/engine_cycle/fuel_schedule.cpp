@@ -40,6 +40,18 @@ WallFuel& InjectionEvent::getWallFuel() {
 	return wallFuel;
 }
 
+float InjectionEvent::scaleForWetPort(float massGrams, efitick_t nowNt) {
+	if (wetPortFactor < 0) {
+		float evaporateSec = engineConfiguration->timeForWetPortsToEvaporate;
+		// hasElapsedSec() is also true for an injector which has never fired
+		bool isDry = evaporateSec <= 0 || lastShotTimer.hasElapsedSec(evaporateSec);
+		wetPortFactor = isDry ? 1 : lastShotTimer.getElapsedSeconds(nowNt) / evaporateSec;
+	}
+	lastShotTimer.reset(nowNt);
+
+	return engine->engineState.isFirstCycleCrankingMass ? massGrams * wetPortFactor : massGrams;
+}
+
 void FuelSchedule::invalidate() {
 	isReady = false;
 }

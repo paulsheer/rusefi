@@ -74,6 +74,7 @@ void setDefaultCranking() {
 	}
 #endif
 	// Cranking cycle compensation
+	engineConfiguration->timeForWetPortsToEvaporate = 300;
 
 	setTable(config->crankingCycleBaseFuel, 27.0f);
 	setLinearCurve(config->crankingCycleFuelCltBins, 0, 60, 1);

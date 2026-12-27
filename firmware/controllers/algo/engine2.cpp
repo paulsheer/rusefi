@@ -192,6 +192,8 @@ void EngineState::periodicFastCallback() {
 	auto tps = Sensor::get(SensorType::Tps1);
 	updateTChargeK(rpm, tps.value_or(0));
 
+	isFirstCycleCrankingMass = engine->rpmCalculator.useCrankingSettings()
+			&& engine->rpmCalculator.getRevolutionCounterSinceStart() <= 1;
 	float untrimmedInjectionMass = getInjectionMass(rpm) * engine->engineState.lua.fuelMult + engine->engineState.lua.fuelAdd;
 	float fuelLoad = getFuelingLoad();
 
