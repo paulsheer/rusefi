@@ -251,7 +251,7 @@ angle_t IgnitionState::getAdvance(float rpm, float engineLoad) {
 
 	angle_t angle;
 
-	bool isCranking = engine->rpmCalculator.isCranking();
+	bool isCranking = engine->rpmCalculator.useCrankingSettings();
 	if (isCranking) {
 		angle = getCrankingAdvance(rpm, engineLoad);
 		assertAngleRange(angle, "crAngle", ObdCode::CUSTOM_ERR_ANGLE_CR);

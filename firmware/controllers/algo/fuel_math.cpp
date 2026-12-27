@@ -320,7 +320,7 @@ float getInjectionMass(float rpm) {
 	// Always update base fuel - some cranking modes use it
 	float baseFuelMass = getBaseFuelMass(rpm);
 
-	bool isCranking = engine->rpmCalculator.isCranking();
+	bool isCranking = engine->rpmCalculator.useCrankingSettings();
 	float cycleFuelMass = getCycleFuelMass(isCranking, baseFuelMass);
 	efiAssert(ObdCode::CUSTOM_ERR_ASSERT, !std::isnan(cycleFuelMass), "NaN cycleFuelMass", 0);
 

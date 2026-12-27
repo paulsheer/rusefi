@@ -42,6 +42,32 @@ bool RpmCalculator::isSpinningUp() const {
 	return state == SPINNING_UP;
 }
 
+bool RpmCalculator::useCrankingSettings() const {
+	if (engineConfiguration->ignitionDwellUntilMs == 0 || engineConfiguration->post_cranking_rpm == 0) {
+		return isCranking();
+	}
+	return m_startPhase != StartPhase::PostCranking;
+}
+
+// by RPM rather than engine state, which stays RUNNING when RPM sags back below cranking.rpm
+void RpmCalculator::updateStartPhase(float rpm) {
+	if (rpm < engineConfiguration->cranking.rpm) {
+		m_startPhase = StartPhase::PreCranking;
+		return;
+	}
+
+	if (m_startPhase == StartPhase::PreCranking) {
+		m_startPhase = StartPhase::MaybeCranking;
+		m_maybeCrankingTimer.reset();
+	}
+
+	if (m_startPhase == StartPhase::MaybeCranking
+			&& (rpm >= engineConfiguration->post_cranking_rpm
+				|| m_maybeCrankingTimer.hasElapsedMs(engineConfiguration->ignitionDwellUntilMs))) {
+		m_startPhase = StartPhase::PostCranking;
+	}
+}
+
 uint32_t RpmCalculator::getRevolutionCounterSinceStart(void) const {
 	return revolutionCounterSinceStart;
 }

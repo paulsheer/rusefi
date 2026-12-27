@@ -59,7 +59,7 @@ stft_state_e ShortTermFuelTrim::getCorrectionState() {
 	}
 
 	// Don't correct if not running
-	if (!engine->rpmCalculator.isRunning()) {
+	if (!engine->rpmCalculator.isRunning() || engine->rpmCalculator.useCrankingSettings()) {
 		return stftDisabledRPM;
 	}
 

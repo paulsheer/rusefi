@@ -48,7 +48,7 @@ float TpsAccelEnrichment::getTpsEnrichment() {
 #endif
 
 	float rpm = Sensor::getOrZero(SensorType::Rpm);
-	if (rpm < engineConfiguration->cranking.rpm) {
+	if (rpm < engineConfiguration->cranking.rpm || engine->rpmCalculator.useCrankingSettings()) {
 		return 0;
 	}
 

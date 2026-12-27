@@ -148,7 +148,7 @@ float WallFuelController::computeBeta() const {
 void WallFuelController::onFastCallback() {
 	// disable wall wetting cranking
 	// TODO: is this correct? Why not correct for cranking?
-	if (engine->rpmCalculator.isCranking()) {
+	if (engine->rpmCalculator.useCrankingSettings()) {
 		m_enable = false;
 		return;
 	}

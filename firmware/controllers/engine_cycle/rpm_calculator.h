@@ -63,6 +63,12 @@ public:
 	 * Returns true if the engine is running and not cranking
 	 */
 	bool isRunning() const;
+	/**
+	 * Whether cranking fuel, timing and dwell apply. Same as isCranking() unless 'post_cranking_rpm'
+	 * and 'ignitionDwellUntilMs' are set, which hold them past cranking.rpm until either is reached.
+	 */
+	bool useCrankingSettings() const;
+	void updateStartPhase(float rpm);
 
 	bool checkIfSpinning(efitick_t nowNt) const;
 
@@ -166,6 +172,11 @@ private:
 	bool isSpinning = false;
 
 	Timer engineStartTimer;
+
+private:
+	enum class StartPhase { PreCranking, MaybeCranking, PostCranking };
+	StartPhase m_startPhase = StartPhase::PreCranking;
+	Timer m_maybeCrankingTimer;
 };
 
 void rpmShaftPositionCallback(trigger_event_e ckpSignalType, uint32_t trgEventIndex, efitick_t edgeTimestamp);

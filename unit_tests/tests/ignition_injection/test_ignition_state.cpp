@@ -4,6 +4,7 @@
 
 #include "pch.h"
 #include "ignition_state.h"
+#include "fuel_math.h"
 
 using ::testing::_;
 
@@ -322,4 +323,81 @@ TEST(ignition_state, getSparkDwellTableAndVoltageCorrection) {
   setArrayValues(config->dwellVoltageCorrValues, 0);
   engine->ignitionState.updateDwell(3000, false);
   EXPECT_NEAR(5, engine->ignitionState.getDwell(), EPS2D);
+}
+
+TEST(ignition_state, crankingSettingsHeldUntilStarted) {
+  EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+
+  engineConfiguration->cranking.rpm = 400;
+
+  auto heldAt = [](float rpm) {
+    engine->rpmCalculator.updateStartPhase(rpm);
+    return engine->rpmCalculator.useCrankingSettings();
+  };
+
+  // disabled by default: follows the engine state, which is stopped here
+  EXPECT_FALSE(heldAt(200));
+
+  engineConfiguration->post_cranking_rpm = 800;
+  engineConfiguration->ignitionDwellUntilMs = 4000;
+
+  // reaches post_cranking_rpm before the time limit
+  EXPECT_TRUE(heldAt(200));
+  advanceTimeUs(MS2US(6000));
+  EXPECT_TRUE(heldAt(400));
+  advanceTimeUs(MS2US(3000));
+  EXPECT_TRUE(heldAt(799));
+  EXPECT_FALSE(heldAt(800));
+  EXPECT_FALSE(heldAt(400));
+
+  // below cranking_rpm re-arms
+  EXPECT_TRUE(heldAt(399));
+
+  // time limit expires before post_cranking_rpm
+  EXPECT_TRUE(heldAt(500));
+  advanceTimeUs(MS2US(3999));
+  EXPECT_TRUE(heldAt(700));
+  advanceTimeUs(MS2US(2));
+  EXPECT_FALSE(heldAt(700));
+  EXPECT_FALSE(heldAt(500));
+}
+
+TEST(ignition_state, crankingFuelTimingAndDwellFollowSameRule) {
+  EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+
+  engineConfiguration->cranking.rpm = 400;
+  engineConfiguration->post_cranking_rpm = 800;
+  engineConfiguration->ignitionDwellUntilMs = 4000;
+
+  engineConfiguration->injectionMode = IM_SEQUENTIAL;
+  engineConfiguration->crankingInjectionMode = IM_SEQUENTIAL;
+  engineConfiguration->useRunningMathForCranking = false;
+  setTable(config->crankingCycleBaseFuel, 100);
+  setArrayValues(config->crankingFuelCoef, 1);
+  setArrayValues(config->crankingTpsCoef, 1);
+
+  engineConfiguration->timingMode = TM_DYNAMIC;
+  engineConfiguration->useSeparateAdvanceForCranking = true;
+  engineConfiguration->useAdvanceCorrectionsForCranking = false;
+  setArrayValues(config->crankingAdvance, 6);
+  setTable(config->ignitionTable, 20);
+
+  engineConfiguration->ignitionDwellForCrankingMs = 5;
+  setArrayValues(config->sparkDwellValues, 3);
+  setArrayValues(config->dwellVoltageCorrValues, 1);
+
+  auto runAt = [](float rpm) {
+    Sensor::setMockValue(SensorType::Rpm, rpm);
+    engine->periodicFastCallback();
+  };
+
+  runAt(500);
+  EXPECT_NEAR(5, engine->ignitionState.getDwell(), EPS2D);
+  EXPECT_NEAR(6, engine->ignitionState.baseIgnitionAdvance, EPS2D);
+  EXPECT_NEAR(0.1, getInjectionMass(500), EPS4D);
+
+  runAt(900);
+  EXPECT_NEAR(3, engine->ignitionState.getDwell(), EPS2D);
+  EXPECT_NEAR(20, engine->ignitionState.baseIgnitionAdvance, EPS2D);
+  EXPECT_GT(std::abs(getInjectionMass(900) - 0.1f), 0.01f);
 }

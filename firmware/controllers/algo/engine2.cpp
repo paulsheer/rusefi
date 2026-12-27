@@ -162,6 +162,7 @@ void EngineState::periodicFastCallback() {
 	efitick_t nowNt = getTimeNowNt();
 	bool isCranking = engine->rpmCalculator.isCranking();
 	float rpm = Sensor::getOrZero(SensorType::Rpm);
+	engine->rpmCalculator.updateStartPhase(rpm);
 
 	if (isCranking) {
 		crankingTimer.reset(nowNt);
@@ -173,7 +174,7 @@ void EngineState::periodicFastCallback() {
 	recalculateAuxValveTiming();
 #endif //EFI_AUX_VALVES
 
-	engine->ignitionState.updateDwell(rpm, isCranking);
+	engine->ignitionState.updateDwell(rpm, engine->rpmCalculator.useCrankingSettings());
 
 	// todo: move this into slow callback, no reason for IAT corr to be here
 	engine->fuelComputer.running.intakeTemperatureCoefficient = getIatFuelCorrection();
