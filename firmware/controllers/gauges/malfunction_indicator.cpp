@@ -77,6 +77,17 @@ static void DisplayErrorCode(int length, int code) {
 	}
 }
 
+// sensor faults are only recorded as warnings, custom C-codes are left out
+static void addWarningCodes(error_codes_set_s* codes) {
+	auto& warnings = engine->engineState.warnings;
+	for (size_t i = 0; i < warnings.recentWarnings.getCount() && codes->count < MAX_ERROR_CODES_COUNT; i++) {
+		ObdCode code = warnings.recentWarnings.get(i).Code;
+		if (code < ObdCode::CUSTOM_NAN_ENGINE_LOAD && warnings.isWarningNow(code)) {
+			codes->error_codes[codes->count++] = code;
+		}
+	}
+}
+
 class MILController : public PeriodicController<UTILITY_THREAD_STACK_SIZE> {
 public:
 	MILController()	: PeriodicController("MFIndicator") { }
@@ -85,6 +96,16 @@ private:
 		UNUSED(nowNt);
 
 		assertStackVoid("MIL", ObdCode::STACK_USAGE_MIL, EXPECTED_REMAINING_STACK);
+
+		static error_codes_set_s localErrorCopy;
+		getErrorCodes(&localErrorCopy);
+		addWarningCodes(&localErrorCopy);
+		if (localErrorCopy.count == 0) {
+			// no codes: lit for 3 seconds from power-up, or steadily after a fatal error
+			enginePins.checkEnginePin.setValue(hasFirmwareError() || nowNt < MS2NT(3000));
+			return;
+		}
+
 #if EFI_SHAFT_POSITION_INPUT
 		if (nowNt - engine->triggerCentral.triggerState.mostRecentSyncTime < MS2NT(500)) {
 			enginePins.checkEnginePin.setValue(1);
@@ -93,9 +114,7 @@ private:
 		}
 #endif // EFI_SHAFT_POSITION_INPUT
 
-		static error_codes_set_s localErrorCopy;
 		// todo: why do I not see this on a real vehicle? is this whole blinking logic not used?
-		getErrorCodes(&localErrorCopy);
 		for (int p = 0; p < localErrorCopy.count; p++) {
 			// Calculate how many digits in this integer and display error code from start to end
 			int code = (int)localErrorCopy.error_codes[p];

@@ -31,6 +31,9 @@ else
 	DDEFS += -DEFI_SOFTWARE_KNOCK=TRUE -DSTM32_ADC_USE_ADC3=TRUE
 endif
 
+# check engine lamp: blinks fault codes if there are any, otherwise a 3 s bulb check at key-on
+DDEFS += -DEFI_MALFUNCTION_INDICATOR=TRUE
+
 # EGT chip
 DDEFS += -DEFI_MAX_31855=TRUE
 
