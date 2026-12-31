@@ -101,8 +101,9 @@ private:
 		getErrorCodes(&localErrorCopy);
 		addWarningCodes(&localErrorCopy);
 		if (localErrorCopy.count == 0) {
-			// no codes: lit for 3 seconds from power-up, or steadily after a fatal error
-			enginePins.checkEnginePin.setValue(hasFirmwareError() || nowNt < MS2NT(3000));
+			// no codes: lit for 3 seconds, or steadily after a fatal error
+			static const efitick_t startNt = nowNt; // first run, boot takes a while
+			enginePins.checkEnginePin.setValue(hasFirmwareError() || nowNt - startNt < MS2NT(3000));
 			return;
 		}
 
